@@ -10,7 +10,7 @@
 @endphp
 
 <!-- Hero Banner -->
-<section class="position-relative d-flex align-items-center justify-content-center text-center py-5" style="min-height: 50vh; {{ $bgStyle }}">
+<section class="position-relative d-flex align-items-center justify-content-center text-center py-5" style="min-height: 50vh; {{ $bgStyle }} border-bottom: 5px solid var(--huasteca-amarillo);">
     <div class="container py-5">
         
         <span class="text-uppercase tracking-wider fw-semibold mb-2 d-block {{ $bgImage ? 'text-light' : 'text-muted' }}" style="letter-spacing: 2px;">
