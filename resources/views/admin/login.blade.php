@@ -1,9 +1,15 @@
+@php
+    $siteConfig = \App\Models\Configuracion::pluck('valor', 'clave')->toArray();
+    $siteNombre = $siteConfig['site_nombre'] ?? 'Artesanos y Emprendedores en Movimiento';
+    $siteNombreCorto = $siteConfig['site_nombre_corto'] ?? 'Artesanos y Emprendedores';
+    $siteLogo = !empty($siteConfig['site_logo']) ? asset('storage/' . $siteConfig['site_logo']) : asset('images/logo.png');
+@endphp
 <!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Panel de Administración - Artesanos y Emprendedores</title>
+    <title>Panel de Administración - {{ $siteNombreCorto }}</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
     <style>
@@ -39,10 +45,10 @@
     <div class="card border-0 shadow-lg p-4 rounded-0" style="max-width: 420px; width: 100%;">
         <div class="text-center mb-4">
             <div class="mb-3">
-                <img src="{{ asset('images/logo.png') }}" alt="Logo" style="width: 60px; height: 60px; object-fit: cover;" class="rounded-circle border border-2 border-warning p-1 bg-white shadow-sm">
+                <img src="{{ $siteLogo }}" alt="Logo de {{ $siteNombre }}" style="width: 60px; height: 60px; object-fit: cover;" class="rounded-circle border border-2 border-warning p-1 bg-white shadow-sm">
             </div>
             <h4 class="fw-bold" style="color: var(--huasteca-verde);">Panel de Administración</h4>
-            <p class="text-muted small">Artesanos y Emprendedores en Movimiento</p>
+            <p class="text-muted small">{{ $siteNombre }}</p>
         </div>
 
         @if ($errors->any())

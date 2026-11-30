@@ -13,13 +13,25 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
+        // S05 FIX: Acepta localhost y cualquier dominio válido conectado en Hostinger
+        // sin requerir modificar código cuando el colectivo reclame su dominio definitivo.
+        $middleware->trustHosts(at: [
+            'localhost',
+            '127.0.0.1',
+            '^([a-z0-9-]+\.)+[a-z]{2,}$',
+        ]);
+
+        // Detecta correctamente HTTPS detrás del proxy LiteSpeed de Hostinger
+        $middleware->trustProxies(at: '*');
+
         $middleware->alias(['role' => EnsureUserRole::class]);
+
         $middleware->redirectUsersTo(function (Request $request) {
             return route($request->user('web')?->role === 'emprendedor'
                 ? 'emprendedor.dashboard'
                 : 'admin.dashboard');
         });
-        // Redirección condicional precisa para usuarios no autenticados
+
         $middleware->redirectGuestsTo(function (Request $request) {
             if ($request->is('emprendedor/*') || $request->is('emprendedor')) {
                 return route('emprendedor.login');

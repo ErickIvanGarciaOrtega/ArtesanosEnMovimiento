@@ -15,6 +15,37 @@
         @csrf
         @method('PUT')
 
+        <!-- Sección IDENTIDAD DEL SITIO -->
+        <div class="card border-0 shadow-sm rounded-0 mb-4">
+            <div class="card-header bg-dark text-white rounded-0">
+                <h5 class="mb-0">Identidad del Sitio (Nombre y Logotipo)</h5>
+            </div>
+            <div class="card-body p-4">
+                <div class="mb-4 bg-light p-3 border">
+                    <label class="form-label fw-bold" for="cms_site_logo">Logotipo del Colectivo (Opcional)</label>
+                    <div class="mb-3">
+                        <span class="d-block small text-muted mb-1">Logotipo actual:</span>
+                        <img src="{{ !empty($config['site_logo']) ? asset('storage/' . $config['site_logo']) : asset('images/logo.png') }}" alt="Logotipo Actual" class="rounded-circle border" style="width: 70px; height: 70px; object-fit: cover;">
+                    </div>
+                    <input type="file" name="site_logo" class="form-control rounded-0" accept="image/jpeg, image/png, image/webp" id="cms_site_logo">
+                    <div class="form-text">Sube una imagen cuadrada (JPG, PNG o WebP, máximo 2 MB). Si no subes ninguna, se mantendrá el logotipo actual.</div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-7 mb-3">
+                        <label class="form-label fw-bold" for="cms_site_nombre">Nombre Completo del Colectivo</label>
+                        <input type="text" name="site_nombre" class="form-control rounded-0" value="{{ $config['site_nombre'] ?? 'Artesanos y Emprendedores en Movimiento' }}" id="cms_site_nombre">
+                        <div class="form-text">Se muestra en la barra superior (escritorio), pestaña del navegador y pantalla de inicio de sesión.</div>
+                    </div>
+                    <div class="col-md-5 mb-3">
+                        <label class="form-label fw-bold" for="cms_site_nombre_corto">Nombre Corto</label>
+                        <input type="text" name="site_nombre_corto" class="form-control rounded-0" value="{{ $config['site_nombre_corto'] ?? 'Artesanos y Emprendedores' }}" id="cms_site_nombre_corto">
+                        <div class="form-text">Se muestra en el pie de página (footer) y pantallas de celular.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
         <!-- Sección INICIO -->
         <div class="card border-0 shadow-sm rounded-0 mb-4">
             <div class="card-header bg-dark text-white rounded-0">
@@ -72,7 +103,6 @@
                     <label class="form-label fw-bold" for="cms_home_promo_descripcion">Descripción</label>
                     <textarea name="home_promo_descripcion" rows="2" class="form-control rounded-0" id="cms_home_promo_descripcion">{{ $config['home_promo_descripcion'] ?? 'Conoce a los creadores detrás de cada pieza y apoya el comercio local.' }}</textarea>
                 </div>
-
 
             </div>
         </div>

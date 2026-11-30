@@ -284,14 +284,20 @@ class AdminController extends Controller
 
     public function configuracionesUpdate(Request $request)
     {
-        // S03 FIX: Añadimos validación estricta para asegurar que solo se suban imágenes reales
+        // S03 FIX: Validación estricta para asegurar que solo se suban imágenes reales
         $request->validate([
+            'site_logo' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
             'home_banner_image' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:4096',
             'home_promo_image' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:4096',
         ]);
 
         // Excluimos tokens y los campos de las imágenes
-        $datos = $request->except(['_token', '_method', 'home_banner_image', 'home_promo_image']);
+        $datos = $request->except(['_token', '_method', 'site_logo', 'home_banner_image', 'home_promo_image']);
+
+        // Procesar logotipo del colectivo (opcional)
+        if ($request->hasFile('site_logo')) {
+            $datos['site_logo'] = $request->file('site_logo')->store('cms', 'public');
+        }
 
         // Procesar imagen del Hero Banner (Fondo oscurecido)
         if ($request->hasFile('home_banner_image')) {
