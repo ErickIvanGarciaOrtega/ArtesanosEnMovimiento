@@ -10,6 +10,7 @@ use App\Models\Producto;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
@@ -289,10 +290,26 @@ class AdminController extends Controller
             'site_logo' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
             'home_banner_image' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:4096',
             'home_promo_image' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:4096',
+            'contacto_mapa_url' => 'nullable|string|max:2500',
         ]);
 
-        // Excluimos tokens y los campos de las imágenes
-        $datos = $request->except(['_token', '_method', 'site_logo', 'home_banner_image', 'home_promo_image']);
+        $mapaProcesado = $this->procesarGoogleMaps(
+            $request->input('contacto_mapa_url'),
+            $request->input('contacto_dir_texto')
+        );
+
+        if ($mapaProcesado === false) {
+            return back()
+                ->withErrors(['contacto_mapa_url' => 'Ingresa un enlace válido de Google Maps, el código <iframe> de "Insertar un mapa" o coordenadas exactas (ej. 21.989715, -99.018596).'])
+                ->withInput();
+        }
+
+        // Excluimos tokens, imágenes y el campo crudo del mapa
+        $datos = $request->except(['_token', '_method', 'site_logo', 'home_banner_image', 'home_promo_image', 'contacto_mapa_url']);
+
+        $datos['contacto_mapa_url'] = $mapaProcesado['raw'];
+        $datos['contacto_mapa_embed'] = $mapaProcesado['embed'];
+        $datos['contacto_mapa_enlace'] = $mapaProcesado['enlace'];
 
         // Procesar logotipo del colectivo (opcional)
         if ($request->hasFile('site_logo')) {
@@ -318,5 +335,150 @@ class AdminController extends Controller
         }
 
         return redirect()->route('admin.configuraciones.index')->with('success', 'Contenidos actualizados correctamente.');
+    }
+
+    /**
+     * Valida y convierte un código <iframe>, coordenadas exactas o enlace de Google Maps
+     * en URLs seguras y precisas para incrustación y apertura externa.
+     *
+     * @return array{raw: ?string, embed: ?string, enlace: ?string}|false
+     */
+    private function procesarGoogleMaps(?string $entrada, ?string $direccion): array|false
+    {
+        $entrada = trim((string) $entrada);
+        $direccion = trim((string) $direccion);
+
+        // Si el campo viene vacío, se devuelve null para conservar el mapa exacto predeterminado
+        if ($entrada === '') {
+            return [
+                'raw' => null,
+                'embed' => null,
+                'enlace' => null,
+            ];
+        }
+
+        // Opción 1: Coordenadas exactas pegadas directamente (ej. "21.989715, -99.018596")
+        if (preg_match('/^(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)$/', $entrada, $coords)) {
+            $lat = (float) $coords[1];
+            $lng = (float) $coords[2];
+
+            if ($lat < -90 || $lat > 90 || $lng < -180 || $lng > 180) {
+                return false;
+            }
+
+            return [
+                'raw' => "{$coords[1]}, {$coords[2]}",
+                'embed' => "https://maps.google.com/maps?q={$coords[1]},{$coords[2]}&t=&z=17&ie=UTF8&iwloc=&output=embed",
+                'enlace' => "https://www.google.com/maps/search/?api=1&query={$coords[1]},{$coords[2]}",
+            ];
+        }
+
+        // Opción 2: Si pegaron la etiqueta <iframe> completa de Google Maps, extraer únicamente el src
+        if (preg_match('/<iframe[^>]+src=["\']([^"\']+)["\']/i', $entrada, $matches)) {
+            $entrada = html_entity_decode($matches[1], ENT_QUOTES, 'UTF-8');
+        }
+
+        if (str_starts_with($entrada, 'http://')) {
+            $entrada = 'https://' . substr($entrada, 7);
+        }
+
+        $partes = parse_url($entrada);
+        $scheme = strtolower($partes['scheme'] ?? '');
+        $host = strtolower($partes['host'] ?? '');
+        $path = $partes['path'] ?? '';
+
+        $hostsPermitidos = [
+            'www.google.com',
+            'google.com',
+            'maps.google.com',
+            'www.google.com.mx',
+            'google.com.mx',
+            'maps.app.goo.gl',
+            'goo.gl',
+        ];
+
+        if ($scheme !== 'https' || ! in_array($host, $hostsPermitidos, true)) {
+            return false;
+        }
+
+        if ($host === 'goo.gl' && ! str_starts_with($path, '/maps')) {
+            return false;
+        }
+
+        // Caso A: URL de inserción directa (/maps/embed?pb=...)
+        if (str_starts_with($path, '/maps/embed')) {
+            $enlaceExterno = $direccion !== ''
+                ? 'https://www.google.com/maps/search/?api=1&query=' . urlencode($direccion)
+                : null;
+
+            // Extraer coordenadas exactas (!2dLNG!3dLAT) dentro del parámetro pb= para el botón "Abrir en Maps"
+            if (preg_match('/!2d(-?\d+\.\d+)!3d(-?\d+\.\d+)/', $entrada, $pbCoords)) {
+                $enlaceExterno = "https://www.google.com/maps/search/?api=1&query={$pbCoords[2]},{$pbCoords[1]}";
+            }
+
+            return [
+                'raw' => $entrada,
+                'embed' => $entrada,
+                'enlace' => $enlaceExterno,
+            ];
+        }
+
+        $urlParaAnalizar = $entrada;
+
+        // Caso B: Si es enlace corto (maps.app.goo.gl), resolver redirección para extraer coordenadas exactas
+        if ($host === 'maps.app.goo.gl' || $host === 'goo.gl') {
+            try {
+                $respuesta = Http::timeout(4)
+                    ->withOptions(['allow_redirects' => false])
+                    ->head($entrada);
+
+                $destino = $respuesta->header('Location');
+                if ($destino && str_starts_with($destino, 'https://')) {
+                    $urlParaAnalizar = $destino;
+                }
+            } catch (\Throwable $e) {
+                // Si el servidor no tiene salida externa, continúa con el respaldo inferior
+            }
+        }
+
+        // Prioridad 1 en URLs de Google Maps: coordenadas exactas del pin (!3dLAT!4dLNG)
+        if (preg_match('/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/', $urlParaAnalizar, $pinCoords)) {
+            return [
+                'raw' => $entrada,
+                'embed' => "https://maps.google.com/maps?q={$pinCoords[1]},{$pinCoords[2]}&t=&z=17&ie=UTF8&iwloc=&output=embed",
+                'enlace' => $entrada,
+            ];
+        }
+
+        // Prioridad 2: coordenadas de vista (@lat,lng)
+        if (preg_match('/@(-?\d+\.\d+),(-?\d+\.\d+)/', $urlParaAnalizar, $viewCoords)) {
+            return [
+                'raw' => $entrada,
+                'embed' => "https://maps.google.com/maps?q={$viewCoords[1]},{$viewCoords[2]}&t=&z=17&ie=UTF8&iwloc=&output=embed",
+                'enlace' => $entrada,
+            ];
+        }
+
+        // Prioridad 3: nombre de lugar en ruta (/maps/place/Nombre)
+        if (preg_match('#/maps/place/([^/]+)#', parse_url($urlParaAnalizar, PHP_URL_PATH) ?? '', $lugar)) {
+            $busqueda = urldecode(str_replace('+', ' ', $lugar[1]));
+
+            return [
+                'raw' => $entrada,
+                'embed' => 'https://maps.google.com/maps?q=' . urlencode($busqueda) . '&t=&z=17&ie=UTF8&iwloc=&output=embed',
+                'enlace' => $entrada,
+            ];
+        }
+
+        // Respaldo final usando dirección escrita si el enlace corto no pudo resolverse
+        $embedRespaldo = $direccion !== ''
+            ? 'https://maps.google.com/maps?q=' . urlencode($direccion) . '&t=&z=17&ie=UTF8&iwloc=&output=embed'
+            : null;
+
+        return [
+            'raw' => $entrada,
+            'embed' => $embedRespaldo,
+            'enlace' => $entrada,
+        ];
     }
 }

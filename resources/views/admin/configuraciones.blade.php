@@ -212,6 +212,22 @@
                         <input type="text" name="contacto_dir_texto" class="form-control rounded-0" value="{{ $config['contacto_dir_texto'] ?? 'Ciudad Valles, San Luis Potosí' }}" id="cms_contacto_dir_texto">
                     </div>
                 </div>
+                <div class="mb-3">
+                    <label class="form-label fw-bold" for="cms_contacto_mapa_url">Ubicación Exacta en Google Maps (Opcional)</label>
+                    <input
+                        type="text"
+                        name="contacto_mapa_url"
+                        class="form-control rounded-0 @error('contacto_mapa_url') is-invalid @enderror"
+                        value="{{ old('contacto_mapa_url', $config['contacto_mapa_url'] ?? '') }}"
+                        placeholder="Pega aquí el código <iframe> de 'Insertar un mapa', el enlace de Google Maps o coordenadas (ej. 21.989715, -99.018596)"
+                        id="cms_contacto_mapa_url">
+                    <div class="form-text">
+                        Para ubicación exacta: en Google Maps abre el lugar → <strong>Compartir → Insertar un mapa → Copiar HTML</strong> y pégalo aquí (o haz clic derecho sobre el punto exacto en el mapa, copia las coordenadas y pégalas aquí). Si lo dejas vacío, se conserva la ubicación predeterminada.
+                    </div>
+                    @error('contacto_mapa_url')
+                        <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
+                </div>
                 <div class="row">
                     <div class="col-md-6 mb-3">
                         <label class="form-label fw-bold" for="cms_contacto_email_label">Etiqueta Correo</label>

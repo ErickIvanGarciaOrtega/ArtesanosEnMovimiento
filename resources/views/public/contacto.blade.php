@@ -2,6 +2,20 @@
 
 @section('content')
 
+@php
+    $direccionTexto = $config['contacto_dir_texto'] ?? 'Ciudad Valles, San Luis Potosí';
+    $defaultEmbed = 'https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3714.288235216301!2d-99.018596!3d21.989715!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x85d6b8874c760361%3A0x2a061c16262456e7!2sBlvd.%20M%C3%A9xico-Laredo%2028%2C%20Zona%20Centro%2C%2079050%20Cd%20Valles%2C%20S.L.P.!5e0!3m2!1ses-419!4v1700000000000!5m2!1ses-419!4v1700000000000';
+    $defaultEnlace = 'https://maps.app.goo.gl/NJcb8T5YiCyDEnfn6';
+
+    $mapaEmbed = !empty($config['contacto_mapa_embed'])
+        ? $config['contacto_mapa_embed']
+        : $defaultEmbed;
+
+    $mapaEnlace = !empty($config['contacto_mapa_enlace'])
+        ? $config['contacto_mapa_enlace']
+        : $defaultEnlace;
+@endphp
+
 <!-- Encabezado Dinámico -->
 <section class="py-5 bg-white border-bottom text-center">
     <div class="container py-4">
@@ -22,17 +36,26 @@
     <div class="container">
         <div class="row g-4 align-items-stretch">
             
-            <!-- Columna del Mapa Original -->
+            <!-- Columna del Mapa Dinámico -->
             <div class="col-lg-7">
                 <div class="bg-white border p-2 h-100 shadow-sm position-relative" style="min-height: 400px;">
-                    <div class="position-absolute top-0 start-0 m-3 z-3">
-                        <a href="https://maps.app.goo.gl/NJcb8T5YiCyDEnfn6" target="_blank" class="btn btn-primary btn-sm rounded-0 shadow-sm fw-bold">
+                    <div class="position-absolute top-0 end-0 m-3 z-3">
+                        <a href="{{ $mapaEnlace }}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm rounded-0 shadow-sm fw-bold">
                             <i class="bi bi-box-arrow-up-right me-1"></i> Abrir en Maps
                         </a>
                     </div>
-                    <!-- Iframe de Google Maps ajustado con tu ubicación exacta -->
+                    <!-- Iframe de Google Maps dinámico desde el CMS -->
                     <div class="w-100 h-100">
-                        <iframe src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3714.288235216301!2d-99.018596!3d21.989715!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x85d6b8874c760361%3A0x2a061c16262456e7!2sBlvd.%20M%C3%A9xico-Laredo%2028%2C%20Zona%20Centro%2C%2079050%20Cd%20Valles%2C%20S.L.P.!5e0!3m2!1ses-419!4v1700000000000!5m2!1ses-419!4v1700000000000" width="100%" height="100%" style="border:0; min-height: 380px;" allowfullscreen="" loading="lazy"></iframe>
+                        <iframe
+                            src="{{ $mapaEmbed }}"
+                            title="Mapa de ubicación: {{ $direccionTexto }}"
+                            width="100%"
+                            height="100%"
+                            style="border:0; min-height: 380px;"
+                            allowfullscreen=""
+                            loading="lazy"
+                            referrerpolicy="no-referrer-when-downgrade">
+                        </iframe>
                     </div>
                 </div>
             </div>
@@ -46,7 +69,7 @@
                         <i class="bi bi-geo-alt fs-4 text-brand me-3"></i>
                         <div>
                             <h6 class="fw-bold mb-1">{{ $config['contacto_dir_label'] ?? 'Ubicación' }}</h6>
-                            <p class="text-muted small mb-0">{{ $config['contacto_dir_texto'] ?? 'Ciudad Valles, San Luis Potosí' }}</p>
+                            <p class="text-muted small mb-0">{{ $direccionTexto }}</p>
                         </div>
                     </div>
 
